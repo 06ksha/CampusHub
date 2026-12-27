@@ -27,7 +27,9 @@ Route::get('/login', function () {
 })->name('login');
 
 
+// ==========================================
 // EMAIL AND PASSWORD LOGIN
+// ==========================================
 
 Route::post('/login', function (Request $request) {
 
@@ -40,9 +42,16 @@ Route::post('/login', function (Request $request) {
 
         $request->session()->regenerate();
 
+        $user = Auth::user();
+
         // Redirect administrators to admin dashboard
-        if (Auth::user()->role === 'admin') {
+        if ($user->role === 'admin') {
             return redirect()->route('admin.dashboard');
+        }
+
+        // Redirect departments to departments page
+        if ($user->role === 'department') {
+            return redirect()->route('departments.index');
         }
 
         // Redirect students and staff to homepage
@@ -128,9 +137,39 @@ Route::get('/auth/google/callback', function () {
         return redirect()->route('admin.dashboard');
     }
 
+    // Redirect departments to departments page
+    if ($user->role === 'department') {
+        return redirect()->route('departments.index');
+    }
+
+    // Redirect students and staff to homepage
     return redirect()->route('home');
 
 })->name('google.callback');
+
+
+// ==========================================
+// DEPARTMENTS PAGE
+// ==========================================
+
+Route::get('/departments', function () {
+
+    // Check if user is logged in
+    if (!auth()->check()) {
+        return redirect()->route('login');
+    }
+
+    // Only department accounts can access this page
+    if (auth()->user()->role !== 'department') {
+        abort(403, 'You are not authorized to access the departments portal.');
+    }
+
+    return view('departments.index', [
+        'department' => auth()->user()->department,
+        'user' => auth()->user(),
+    ]);
+
+})->middleware('auth')->name('departments.index');
 
 
 // ==========================================
